@@ -3,8 +3,8 @@ title: "Bootc Hands-On: Build Your Own Fedora Image and Switch Desktops Like a L
 date: 2026-12-10
 description: A hands-on bootc guide. Where rpm-ostree came from and what bootc fixes, installing a custom image, switching desktops with a rebase, building your own Fedora image in a Containerfile, and where Flatpak, Homebrew, Nix and Toolbox fit in.
 tags: [Linux, Fedora, bootc, Immutable, Containers, Flatpak, Nix]
-image: /images/blog/2026/bootc-hands-on-hero.webp
-imageAlt: Comic-style illustration of a mechanic wrenching a whole desktop computer into a shipping container like a car on a lift, a conveyor of identical sealed OS containers behind
+image: /images/blog/2026/bootc-hands-on-hero-user.webp
+imageAlt: Realistic cartoon workshop — a man lifts a retro desktop computer out of a cardboard crate while a robot and an excited child watch; conveyor belts behind carry cardboard boxes with penguin stamps, wall signs pointing GNOME 45 and COSMIC, a pegboard of tools and a desk with keyboards and code-filled monitors
 ---
 
 [Last month I wrote about *why* my Fedora workstation is a container image](/blog/2026-11-14-bootc-fedora-workstation.html): one `Containerfile`, a weekly CI build, a signed image the machine boots from. That post was the philosophy. This one is the workshop manual — the actual commands: how to get onto a bootc system, how to build your own image, and how I switch between GNOME and COSMIC the way you would swap a layer.
