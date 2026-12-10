@@ -7,7 +7,7 @@ image: /images/blog/2026/bootc-hands-on-hero-user.webp
 imageAlt: Realistic cartoon workshop — a man lifts a retro desktop computer out of a cardboard crate while a robot and an excited child watch; conveyor belts behind carry cardboard boxes with penguin stamps, wall signs pointing GNOME 45 and COSMIC, a pegboard of tools and a desk with keyboards and code-filled monitors
 ---
 
-[Last month I wrote about *why* my Fedora workstation is a container image](/blog/2026-11-14-bootc-fedora-workstation.html): one `Containerfile`, a weekly CI build, a signed image the machine boots from. That post was the philosophy. This one is the workshop manual — the actual commands: how to get onto a bootc system, how to build your own image, and how I switch between GNOME and COSMIC the way you would swap a layer.
+This is the workshop manual for my bootc setup. The [previous post](/blog/2026-11-14-bootc-fedora-workstation.html) covers the philosophy — why an immutable container image suits a workstation, how the machine splits into layers, and why updates staging themselves in the background is such a good fit for how I actually work. This one is all commands: how to get onto a bootc system, where rpm-ostree came from, how to build your own image, and how I switch between GNOME and COSMIC the way you would swap a layer.
 
 ### The vocabulary, short version
 
@@ -127,11 +127,9 @@ For anything you use daily, put a CI job behind it. Mine (`.github/workflows/bui
 
 ## Updating
 
-The system has two clocks, and they run independently:
+This splits in two: the OS image and everything layered on top. The previous post tells the story of how the staged auto-update *feels* day to day; here is just the machinery and the commands.
 
-**The image updates itself.** CI rebuilds weekly and pushes a new signed image to the registry. On the machine, the image sets `AutomaticUpdatePolicy=stage` and enables `rpm-ostreed-automatic.timer`: the machine checks the registry periodically in the background, and when a newer image exists it downloads, unpacks and *stages* it — the next boot entry is already prepared. Nothing reboots on its own; the staged deployment simply wins the next power-on. `rpm-ostree status` shows it sitting there waiting.
-
-Prefer to stay in control? `bootc upgrade` (or `rpm-ostree upgrade`) does the same pull-and-stage on your command.
+**The image.** CI rebuilds weekly and pushes a new signed image to the registry. On the machine, the image sets `AutomaticUpdatePolicy=stage` and enables `rpm-ostreed-automatic.timer`: the machine checks the registry periodically in the background, and when a newer image exists it downloads, unpacks and *stages* it — the next boot entry is already prepared. Nothing reboots on its own; the staged deployment simply wins the next power-on. `rpm-ostree status` shows it sitting there waiting. Prefer to stay in control? `bootc upgrade` (or `rpm-ostree upgrade`) does the same pull-and-stage on your command.
 
 **Your layered stuff updates itself, too, on different rhythm:**
 
@@ -141,7 +139,7 @@ nix profile upgrade   # CLI/dev toolchain, no reboot
 brew upgrade          # Homebrew packages, no reboot
 ```
 
-And when an update breaks something: the previous deployment is still on disk. Reboot into it, or pin the current one permanently with `rpm-ostree rollback` — no package surgery, no guessing which of forty updates did it.
+And when an update breaks something: the previous deployment is still on disk — boot back into it (or `rpm-ostree rollback` to make it permanent). One reboot, no package surgery. That, plus everything above about drift and reproducibility, is the [why-post](/blog/2026-11-14-bootc-fedora-workstation.html)'s subject; this page's job stops at the commands.
 
 ## Installing extra packages — pick the right layer
 
@@ -163,6 +161,6 @@ There is one escape hatch to know about but treat as a debt: `rpm-ostree install
 
 ## Wrapping up
 
-The mental model in one breath: the operating system is a container image, versioned and delivered exactly like the software you deploy at work. Different desktops are different images you rebase between; updates are staged images waiting for the next reboot; and everything fast-moving lives on layers above, each with its own package manager and none of them requiring a reboot.
+Every operation in this post comes back to one move: point the machine at a different OCI artifact and reboot. Install is `bootc install to-disk`, switching desktop is a rebase, rolling back is booting the previous deployment, updating is the next image staging itself. Learn that one move and everything else on this page is configuration around it.
 
-If you want to see a concrete image end to end: [fedora-gnome-bootc-ewt](https://github.com/dverdonschot/fedora-gnome-bootc-ewt) (bootc/GNOME) and its COSMIC sibling [fedora-cosmic-atomic-ewt](https://github.com/dverdonschot/fedora-cosmic-atomic-ewt) — both are a Containerfile you can fork and make your own. And for the *why*, the previous post [takes the philosophy apart](/blog/2026-11-14-bootc-fedora-workstation.html).
+If you want to see a concrete image end to end: [fedora-gnome-bootc-ewt](https://github.com/dverdonschot/fedora-gnome-bootc-ewt) (bootc/GNOME) and its COSMIC sibling [fedora-cosmic-atomic-ewt](https://github.com/dverdonschot/fedora-cosmic-atomic-ewt) — both are a Containerfile you can fork and make your own. And when you want the reasoning behind all of it — why an immutable core suits a workstation and what the pieces stack into — [the previous post](/blog/2026-11-14-bootc-fedora-workstation.html) has that covered.

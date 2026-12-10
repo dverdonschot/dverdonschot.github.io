@@ -3,24 +3,21 @@ title: "Bootc: My Fedora Workstation Is a Container Image Now"
 date: 2026-11-14
 description: What bootc containers are, why an immutable core keeps a workstation predictable, how the image, Flatpak and Nix layers stay flexible - and how updates now stage themselves in the background.
 tags: [Linux, Fedora, bootc, Immutable, Containers, Nix]
-image: /images/blog/2026/bootc-fedora-workstation-hero.webp
-imageAlt: Comic-style illustration of a factory conveyor stamping out identical sealed system containers that a desktop computer stacks as its base layer
+image: /images/blog/2026/bootc-why-hero-user.webp
+imageAlt: Realistic cartoon workshop — a factory line of sealed cardboard boxes each stamped with a penguin and a green checkmark rolls off conveyor belts toward a desk where a man examines an open box held up to the light, quality-control style, with a child watching and a robot helper beside him
 ---
 
 My workstation runs Fedora, but the operating system on it is a container image I build myself: a plain `Containerfile`, a weekly CI job, and a signed image in a registry that the machine boots from. The whole thing lives in [github.com/dverdonschot/fedora-gnome-bootc-ewt](https://github.com/dverdonschot/fedora-gnome-bootc-ewt) - this post is the tour: what bootc is, why an immutable core suits a workstation, what is still rough for people who are not comfortable in a terminal, and how the setup splits into a core that updates itself plus a Nix layer for everything that moves faster.
 
 ### A few words on the vocabulary
 
-If some of the terms below are new to you, these are the short versions:
+If the terms below are new to you, these are the short versions (the hands-on post has the full table with links):
 
 | Term | What it means |
 |---|---|
-| [bootc](https://bootc.dev/bootc/) | tooling and conventions for shipping a Linux system as a regular container image, and booting exactly that image |
-| [Containerfile](https://docs.podman.io/en/latest/markdown/podman-build.1.html) | the recipe that builds a container image (the file Docker calls `Dockerfile`) |
 | ostree-native container | Fedora's way of putting an immutable system inside a container image: `/usr` comes from the image, everything mutable lives elsewhere |
-| [rebase](https://bootc.dev/bootc/) | switching a machine to a different image - or a newer build of the same one - and rebooting into it |
 | rpm-ostree | the client-side tool on Fedora Atomic that stages image updates, keeps rollbacks and merges config |
-| [cosign](https://docs.sigstore.dev/cosign/keyless/) | signs container images so a machine can verify the image really came from my CI |
+| rebase | switching a machine to a different image - or a newer build of the same one - and rebooting into it |
 
 ## What a bootc container actually is
 
@@ -69,7 +66,7 @@ Two automatic pieces meet in the middle:
 
 **The machine stages itself.** The image ships `AutomaticUpdatePolicy=stage` plus an enabled `rpm-ostreed-automatic.timer`: about an hour after boot, and then once a day while the machine is on, rpm-ostree downloads and unpacks the next deployment in the background. What it does *not* do is reboot me - the new deployment simply boots at the next power-on. For a workstation that is only on for a few hours a day, that is the right shape: every day it is used, that day's update is ready for the next time you turn it on.
 
-You can watch it work with `rpm-ostree status`, which shows the staged deployment waiting. Flatpaks and the Nix toolchain are deliberately outside this loop - they update with `flatpak update` and `nix profile upgrade`, no reboot involved.
+You can watch it work with `rpm-ostree status`, which shows the staged deployment waiting. Flatpaks and the Nix toolchain are deliberately outside this loop - they update with `flatpak update` and `nix profile upgrade`, no reboot involved. Prefer to trigger it yourself? `bootc upgrade` pulls and stages on your command - see the [hands-on post](/blog/2026-12-10-bootc-hands-on-build-your-own-image.html) for the update commands and rollout details.
 
 ## What is still missing before normal users can use this
 
@@ -84,15 +81,13 @@ Based on what I hit myself:
 
 One `Containerfile` builds the image from Fedora's GNOME base, ends with `bootc container lint`, and is published by CI with keyless cosign signing - so the machine can verify with `ostree-image-signed:` and no keys need copying around. Packages are installed with `dnf5` rather than `rpm-ostree install`, which does not work inside container builds.
 
-The repo's README documents the rest - the lint quirks, the kernel-argument drop-ins, the Flatpak manifest, the exact install and rebase commands - so I will not repeat any of it here:
+I will not repeat the build recipe here - the [companion post](/blog/2026-12-10-bootc-hands-on-build-your-own-image.html) is the step-by-step: installing the image, building your own Containerfile (including the lint quirks and the kernel-argument drop-ins), switching between desktops, and where Flatpak, Homebrew and Nix fit in. What belongs on *this* page is the picture of how the pieces stack:
 
 ![Diagram of the bootc setup: the Containerfile built from the Fedora base image, rebuilt and signed weekly by CI, published to ghcr.io, with the workstation below showing /usr as the atomic image and /etc, /var and /nix as the mutable layers on top](/images/blog/2026/bootc-layers.svg)
 
 ## The flexible layer: nix/apps.nix
 
-The image ships Fedora's `nix` packages, but the Nix store lives outside the image - so anything installed there survives rebases and never bloats the artifact. The user-level toolchain (editors, compilers, language runtimes, `kubectl`, OCR with Dutch data) is declared in [`nix/apps.nix`](https://github.com/dverdonschot/fedora-gnome-bootc-ewt/blob/main/nix/apps.nix) and applied once after a rebase with `nix profile install --file nix/apps.nix`.
-
-To be precise about a word I have been sloppy with: **this is not a flake.** It is a plain Nix expression pinning nixpkgs to a known revision - bump the pin deliberately and run `nix profile upgrade`, and the whole toolchain updates without a rebase or a reboot. The rule of thumb that keeps this division working: pure user-space CLI tools go in `apps.nix`; anything needing kernel modules, GPU access or a system daemon belongs in the `Containerfile`.
+One piece of the stack deserves its own paragraph: the image ships Fedora's `nix` packages, but the Nix store lives outside the image - so anything installed there survives rebases and never bloats the artifact. My user toolchain is declared in [`nix/apps.nix`](https://github.com/dverdonschot/fedora-gnome-bootc-ewt/blob/main/nix/apps.nix); to be precise about a word I have been sloppy with, **this is not a flake**, it is a plain Nix expression pinning nixpkgs to a known revision. The companion post covers the commands and where Flatpak, Homebrew and Nix each fit.
 
 That is the shape of it: a small core that rebuilds and stages itself, with the fast-moving pieces stacked on top, each following its own update path.
 
