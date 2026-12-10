@@ -3,8 +3,8 @@ title: "Bootc: My Fedora Workstation Is a Container Image Now"
 date: 2026-11-14
 description: What bootc containers are, why an immutable core keeps a workstation predictable, how the image, Flatpak and Nix layers stay flexible - and how updates now stage themselves in the background.
 tags: [Linux, Fedora, bootc, Immutable, Containers, Nix]
-image: /images/blog/2026/bootc-why-hero-user.webp
-imageAlt: Realistic cartoon workshop — a factory line of sealed cardboard boxes each stamped with a penguin and a green checkmark rolls off conveyor belts toward a desk where a man examines an open box held up to the light, quality-control style, with a child watching and a robot helper beside him
+image: /images/blog/2026/bootc-layers-hero.webp
+imageAlt: "Realistic cartoon home office at dusk — a man in a plaid shirt leans back at his desk beside a retro computer whose tower is a stack of translucent labeled blocks: $HOME + /etc on top, then /nix, /var, and a glowing foundation block /usr — the atomic image etched with a penguin; a small robot helper beside the keyboard holds a freshly printed green checkmark label"
 ---
 
 My workstation runs Fedora, but the operating system on it is a container image I build myself: a plain `Containerfile`, a weekly CI job, and a signed image in a registry that the machine boots from. The whole thing lives in [github.com/dverdonschot/fedora-gnome-bootc-ewt](https://github.com/dverdonschot/fedora-gnome-bootc-ewt) - this post is the tour: what bootc is, why an immutable core suits a workstation, what is still rough for people who are not comfortable in a terminal, and how the setup splits into a core that updates itself plus a Nix layer for everything that moves faster.
