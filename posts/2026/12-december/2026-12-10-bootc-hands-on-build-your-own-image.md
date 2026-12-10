@@ -7,7 +7,7 @@ image: /images/blog/2026/bootc-hands-on-hero-user.webp
 imageAlt: Realistic cartoon workshop — a man lifts a retro desktop computer out of a cardboard crate while a robot and an excited child watch; conveyor belts behind carry cardboard boxes with penguin stamps, wall signs pointing GNOME 45 and COSMIC, a pegboard of tools and a desk with keyboards and code-filled monitors
 ---
 
-My Fedora workstation runs an operating system that is a container image I build myself: a plain `Containerfile`, a weekly CI build, a signed image the machine boots from, and a small immutable core with everything fast-moving stacked on top in layers. That one sentence is the philosophy. This post is the workshop manual — the actual commands: how to get onto a bootc system, why it beats package-by-package upgrades, how to build your own image, and how I switch between GNOME and COSMIC the way you would swap a layer.
+[Last month I wrote about *why* my Fedora workstation is a container image](/blog/2026-11-14-bootc-fedora-workstation.html): one `Containerfile`, a weekly CI build, a signed image the machine boots from. That post was the philosophy. This one is the workshop manual — the actual commands: how to get onto a bootc system, how to build your own image, and how I switch between GNOME and COSMIC the way you would swap a layer.
 
 ### The vocabulary, short version
 
@@ -32,16 +32,13 @@ That solved the big problem package-by-package upgrades never could: the system 
 
 The problems that resolve to, concretely:
 
-- **Reproducibility** — the exact system I run is the artifact my CI built; no per-machine package state to reconstruct. A change means a new image, and a new image means a commit to a `Containerfile` that shows up in a `git diff` — nowhere for drift to hide.
+- **Reproducibility** — the exact system I run is the artifact my CI built; no per-machine package state to reconstruct.
 - **Delivery pipeline** — caching, digests and signing: the well-trodden container path, now applied to the OS.
-- **One artifact per tier** — an "image" can be a personal desktop, a kiosk, or a fleet's baseline; variants are mostly one `FROM` line and one package block. Switching between them is an operation you will see below.
-- **Rollback for free** — the system changes as a whole and the previous deployment stays bootable on disk; a bad update is one reboot away from being undone, no package database surgery.
+- **One artifact per tier** — an "image" can be a personal desktop, a kiosk, or a fleet's baseline; switching between them is an operation you will see below.
 
 ## Installing a bootc image
 
 There are two ways onto a bootc system: install the image straight to a disk, or adopt an existing Fedora Atomic install. Both come from a terminal, and this is still the roughest edge of the whole story.
-
-Why go through it at all? Because the system becomes exactly what was built, every time. My own Tailscale install made this concrete: it used to be layered on by hand, which both drifts and blocks clean updates, so it moved *into* the image. Now it arrives with every build.
 
 The clean path — this wipes the target disk:
 
@@ -130,23 +127,6 @@ For anything you use daily, put a CI job behind it. Mine (`.github/workflows/bui
 
 ## Updating
 
-The system splits into layers that update independently — immutability sounds rigid, and it is, for the part you *want* to be rigid:
-
-```text
-┌──────────────────────────────────────────────────────┐
-│  $HOME + /etc      your data and config, always yours│
-├──────────────────────────────────────────────────────┤
-│  /nix              CLI/dev toolchain, updates with   │
-│                    `nix profile upgrade`, no reboot  │
-├──────────────────────────────────────────────────────┤
-│  /var              Flatpaks (GUI apps), updates with │
-│                    `flatpak update`, no reboot       │
-├──────────────────────────────────────────────────────┤
-│  /usr              the atomic image: kernel, desktop,│
-│                    daemons. Replaced as a whole.     │
-└──────────────────────────────────────────────────────┘
-```
-
 The system has two clocks, and they run independently:
 
 **The image updates itself.** CI rebuilds weekly and pushes a new signed image to the registry. On the machine, the image sets `AutomaticUpdatePolicy=stage` and enables `rpm-ostreed-automatic.timer`: the machine checks the registry periodically in the background, and when a newer image exists it downloads, unpacks and *stages* it — the next boot entry is already prepared. Nothing reboots on its own; the staged deployment simply wins the next power-on. `rpm-ostree status` shows it sitting there waiting.
@@ -162,17 +142,6 @@ brew upgrade          # Homebrew packages, no reboot
 ```
 
 And when an update breaks something: the previous deployment is still on disk. Reboot into it, or pin the current one permanently with `rpm-ostree rollback` — no package surgery, no guessing which of forty updates did it.
-
-## The rough edges
-
-Being honest about what is still missing, for people who are not comfortable in a terminal:
-
-- **Installing still feels like a text adventure.** Both paths above are terminal-only, and the two-step unsigned→signed dance is unexplainable to a newcomer.
-- **Kernel arguments do not follow a rebase.** Install-time kargs apply at `bootc install` only; on the rebase path they must be applied once by hand.
-- **`/var` seeding surprises people.** Flatpaks arrive only on first install and are never refreshed by upgrades.
-- **No easy offline story.** A custom image is large, and there is no cheap official way to hand someone an ISO of it.
-
-None of these are bootc-specific dead ends — they are known, mostly upstream, and shrinking with every release. Until they land, the shape stays the one I would recommend today: a small immutable core that updates itself in the background, and whatever changes fast stacked above it.
 
 ## Installing extra packages — pick the right layer
 
@@ -196,4 +165,4 @@ There is one escape hatch to know about but treat as a debt: `rpm-ostree install
 
 The mental model in one breath: the operating system is a container image, versioned and delivered exactly like the software you deploy at work. Different desktops are different images you rebase between; updates are staged images waiting for the next reboot; and everything fast-moving lives on layers above, each with its own package manager and none of them requiring a reboot.
 
-If you want to see a concrete image end to end: [fedora-gnome-bootc-ewt](https://github.com/dverdonschot/fedora-gnome-bootc-ewt) (bootc/GNOME) and its COSMIC sibling [fedora-cosmic-atomic-ewt](https://github.com/dverdonschot/fedora-cosmic-atomic-ewt) — both are a Containerfile you can fork and make your own. The layers diagram above is the whole philosophy in one picture: a small core that rebuilds and stages itself, with the fast-moving pieces stacked on top, each following its own update path.
+If you want to see a concrete image end to end: [fedora-gnome-bootc-ewt](https://github.com/dverdonschot/fedora-gnome-bootc-ewt) (bootc/GNOME) and its COSMIC sibling [fedora-cosmic-atomic-ewt](https://github.com/dverdonschot/fedora-cosmic-atomic-ewt) — both are a Containerfile you can fork and make your own. And for the *why*, the previous post [takes the philosophy apart](/blog/2026-11-14-bootc-fedora-workstation.html).
