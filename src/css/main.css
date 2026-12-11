@@ -312,7 +312,10 @@ main {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--border-radius);
   margin: var(--space-lg) 0;
   font-size: var(--font-size-sm);
 }
@@ -320,9 +323,30 @@ main {
 .post-content th,
 .post-content td {
   padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
   text-align: left;
   vertical-align: top;
+}
+
+.post-content tr:last-child th,
+.post-content tr:last-child td {
+  border-bottom: none;
+}
+
+.post-content thead th:first-child {
+  border-top-left-radius: calc(var(--border-radius) - 1px);
+}
+
+.post-content thead th:last-child {
+  border-top-right-radius: calc(var(--border-radius) - 1px);
+}
+
+.post-content tbody tr:last-child td:first-child {
+  border-bottom-left-radius: calc(var(--border-radius) - 1px);
+}
+
+.post-content tbody tr:last-child td:last-child {
+  border-bottom-right-radius: calc(var(--border-radius) - 1px);
 }
 
 .post-content th {
