@@ -307,6 +307,33 @@ main {
   font-style: italic;
 }
 
+.post-content table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: var(--space-lg) 0;
+  font-size: var(--font-size-sm);
+}
+
+.post-content th,
+.post-content td {
+  padding: var(--space-sm) var(--space-md);
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.post-content th {
+  background-color: var(--color-bg-secondary);
+  font-weight: 600;
+}
+
+.post-content tbody tr:nth-child(even) {
+  background-color: var(--color-bg-secondary);
+}
+
 /* Responsive */
 @media (max-width: 768px) {
   .site-header .container {
