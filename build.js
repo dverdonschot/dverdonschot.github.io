@@ -269,7 +269,13 @@ async function generatePostPage(post) {
     "author": {
       "@type": "Person",
       "name": "Dennis Verdonschot",
-      "url": SITE_URL
+      "url": SITE_URL,
+      "sameAs": [
+        "https://www.linkedin.com/in/dennis-verdonschot",
+        "https://github.com/dverdonschot",
+        "https://typetutor.org/",
+        "https://blogs.itility.nl/en/author/dennis-verdonschot"
+      ]
     },
     "publisher": {
       "@type": "Person",
